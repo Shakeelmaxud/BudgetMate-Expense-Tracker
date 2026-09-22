@@ -1,0 +1,6 @@
+{
+  "name": "BudgetMate – Expense Tracker",
+  "description": "BudgetMate – Expense Tracker: Smart personal finance manager with expense tracking, accounts, budgets, savings goals, loans, and analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

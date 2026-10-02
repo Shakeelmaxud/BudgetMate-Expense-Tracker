@@ -21,8 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Brightness4
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.Dataset
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
@@ -77,9 +80,33 @@ fun MoreScreen(
   onOpenSettings: () -> Unit,
   onOpenFeedback: () -> Unit,
   onOpenAbout: () -> Unit,
-  onOpenExportCsv: () -> Unit = {}
+  onOpenExportCsv: () -> Unit = {},
+  onOpenManageCategories: () -> Unit = {},
+  onToggleTheme: () -> Unit = {},
+  onOpenCustomizeHome: () -> Unit = {}
 ) {
   val tiles = listOf(
+    MoreGridTile(
+      title = "Categories & Types",
+      subtitle = "Add, edit or delete income & expense types",
+      icon = Icons.Default.Category,
+      iconBgColor = Color(0xFFF43F5E),
+      onClick = onOpenManageCategories
+    ),
+    MoreGridTile(
+      title = "Customize Home Screen",
+      subtitle = "Show or hide widgets & spending trend graph",
+      icon = Icons.Default.DashboardCustomize,
+      iconBgColor = Color(0xFF0EA5E9),
+      onClick = onOpenCustomizeHome
+    ),
+    MoreGridTile(
+      title = "Switch Theme Mode",
+      subtitle = "Toggle dark, light or system appearance",
+      icon = Icons.Default.Brightness4,
+      iconBgColor = Color(0xFF8B5CF6),
+      onClick = onToggleTheme
+    ),
     MoreGridTile(
       title = "Edit Navigation Bar",
       subtitle = "Customize bottom bar tabs & order",
@@ -166,29 +193,16 @@ fun MoreScreen(
     )
   )
 
-  Scaffold(
-    topBar = {
-      TopAppBar(
-        title = {
-          Text(
-            text = "More Options",
-            fontWeight = FontWeight.Bold
-          )
-        }
-      )
-    }
-  ) { padding ->
-    Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(padding)
-        .verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp)
-        .padding(bottom = 90.dp)
-    ) {
-      Spacer(modifier = Modifier.height(8.dp))
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .verticalScroll(rememberScrollState())
+      .padding(horizontal = 16.dp)
+      .padding(bottom = 90.dp)
+  ) {
+    Spacer(modifier = Modifier.height(12.dp))
 
-      // 1. BudgetMate Brand Header Card
+    // 1. BudgetMate Brand Header Card
       Card(
         modifier = Modifier
           .fillMaxWidth()
@@ -313,4 +327,3 @@ fun MoreScreen(
       }
     }
   }
-}

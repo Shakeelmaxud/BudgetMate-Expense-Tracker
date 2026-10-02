@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,7 +63,8 @@ fun AccountsScreen(
   accounts: List<AccountEntity>,
   onAddAccount: (name: String, balance: Double, type: String, colorHex: Long) -> Unit,
   onDeleteAccount: (AccountEntity) -> Unit,
-  onResetAllData: () -> Unit
+  onResetAllData: () -> Unit,
+  onAccountClick: (AccountEntity) -> Unit = {}
 ) {
   var showAddDialog by remember { mutableStateOf(false) }
   var accountToDelete by remember { mutableStateOf<AccountEntity?>(null) }
@@ -207,6 +209,7 @@ fun AccountsScreen(
             modifier = Modifier
               .fillMaxWidth()
               .padding(horizontal = 16.dp, vertical = 6.dp)
+              .clickable { onAccountClick(account) }
               .testTag("account_card_${account.id}"),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -244,7 +247,7 @@ fun AccountsScreen(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                  text = account.accountType,
+                  text = "${account.accountType} • Tap to view transactions",
                   fontSize = 12.sp,
                   color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -30,6 +30,7 @@ import com.example.ui.components.AddAccountDialog
 import com.example.ui.components.AddTransactionBottomSheet
 import com.example.ui.components.CashewBottomBar
 import com.example.ui.components.CashewTopBar
+import com.example.ui.components.CustomizeHomeScreenDialog
 import com.example.ui.components.EditDataSheet
 import com.example.ui.components.EditNavTabsDialog
 import com.example.ui.components.EditTransactionBottomSheet
@@ -37,6 +38,7 @@ import com.example.ui.components.ExportCsvDialog
 import com.example.ui.components.FeedbackDialog
 import com.example.ui.components.ManageCategoriesSheet
 import com.example.ui.components.ManageTitlesSheet
+import com.example.ui.screens.AccountDetailScreen
 import com.example.ui.screens.AccountsScreen
 import com.example.ui.screens.ActivityLogScreen
 import com.example.ui.screens.BudgetsScreen
@@ -112,6 +114,7 @@ fun CashewAppContent(viewModel: CashewViewModel) {
   val reminderEnabled by viewModel.reminderEnabled.collectAsStateWithLifecycle()
   val reminderHour by viewModel.reminderHour.collectAsStateWithLifecycle()
   val reminderMinute by viewModel.reminderMinute.collectAsStateWithLifecycle()
+  val homeScreenConfig by viewModel.homeScreenConfig.collectAsStateWithLifecycle()
 
   val context = LocalContext.current
   var lastBackPressTime by remember { mutableStateOf(0L) }
@@ -153,6 +156,7 @@ fun CashewAppContent(viewModel: CashewViewModel) {
   var showEditNavTabsDialog by remember { mutableStateOf(false) }
   var showFeedbackDialog by remember { mutableStateOf(false) }
   var showExportCsvDialog by remember { mutableStateOf(false) }
+  var showCustomizeHomeScreenDialog by remember { mutableStateOf(false) }
 
   var showEditDataSheet by remember { mutableStateOf(false) }
   val editDataSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -163,7 +167,30 @@ fun CashewAppContent(viewModel: CashewViewModel) {
   val coroutineScope = rememberCoroutineScope()
 
   // Handle modal sub-screens first
-  when (currentSubScreen) {
+  when (val subScreen = currentSubScreen) {
+    is SubScreen.AccountDetail -> {
+      val account = accounts.find { it.id == subScreen.accountId }
+      if (account != null) {
+        AccountDetailScreen(
+          account = account,
+          allAccounts = accounts,
+          categories = categories,
+          transactions = allTransactions,
+          currencySymbol = currencySymbol,
+          onBack = {
+            viewModel.closeSubScreen()
+          },
+          onEditTransaction = { tx -> transactionToEdit = tx },
+          onDeleteTransaction = { tx -> viewModel.deleteTransaction(tx) },
+          onAddTransactionForAccount = {
+            showAddTransactionSheet = true
+          }
+        )
+        return
+      } else {
+        viewModel.closeSubScreen()
+      }
+    }
     SubScreen.Summary -> {
       SummaryScreen(
         transactions = allTransactions,
@@ -300,6 +327,10 @@ fun CashewAppContent(viewModel: CashewViewModel) {
         themeMode = themeMode,
         onToggleTheme = { viewModel.toggleThemeMode() },
         onManageCategories = { showManageCategoriesSheet = true },
+        onCustomizeHomeScreen = { showCustomizeHomeScreenDialog = true },
+        onExportCsv = { showExportCsvDialog = true },
+        onOpenSettings = { viewModel.navigateToSubScreen(SubScreen.Settings) },
+        onResetHomeLayout = { viewModel.resetHomeScreenConfig() },
         searchQuery = searchQuery,
         onSearchQueryChange = { viewModel.setSearchQuery(it) }
       )
@@ -324,8 +355,11 @@ fun CashewAppContent(viewModel: CashewViewModel) {
           transactions = allTransactions,
           budgets = budgets,
           currencySymbol = currencySymbol,
+          config = homeScreenConfig,
           onAddTransactionClick = { showAddTransactionSheet = true },
           onAddAccountClick = { showAddAccountDialog = true },
+          onAccountClick = { account -> viewModel.navigateToAccountDetail(account.id) },
+          onCustomizeClick = { showCustomizeHomeScreenDialog = true },
           onNavigateToTransactions = { viewModel.selectTab(AppTab.TRANSACTIONS) },
           onNavigateToBudgets = { viewModel.selectTab(AppTab.BUDGETS) },
           onNavigateToSummary = { viewModel.navigateToSubScreen(SubScreen.Summary) }
@@ -356,7 +390,8 @@ fun CashewAppContent(viewModel: CashewViewModel) {
             viewModel.addAccount(name, balance, type, colorHex)
           },
           onDeleteAccount = { viewModel.deleteAccount(it) },
-          onResetAllData = { viewModel.resetAllDataToZero() }
+          onResetAllData = { viewModel.resetAllDataToZero() },
+          onAccountClick = { account -> viewModel.navigateToAccountDetail(account.id) }
         )
         AppTab.GOALS -> GoalsScreen(
           goals = goals,
@@ -429,7 +464,10 @@ fun CashewAppContent(viewModel: CashewViewModel) {
           onOpenSettings = { viewModel.navigateToSubScreen(SubScreen.Settings) },
           onOpenFeedback = { showFeedbackDialog = true },
           onOpenAbout = { showAboutSheet = true },
-          onOpenExportCsv = { showExportCsvDialog = true }
+          onOpenExportCsv = { showExportCsvDialog = true },
+          onOpenManageCategories = { showManageCategoriesSheet = true },
+          onToggleTheme = { viewModel.toggleThemeMode() },
+          onOpenCustomizeHome = { showCustomizeHomeScreenDialog = true }
         )
       }
     }
@@ -592,6 +630,15 @@ fun CashewAppContent(viewModel: CashewViewModel) {
         accounts = accounts,
         currencySymbol = currencySymbol,
         onDismiss = { showExportCsvDialog = false }
+      )
+    }
+
+    if (showCustomizeHomeScreenDialog) {
+      CustomizeHomeScreenDialog(
+        currentConfig = homeScreenConfig,
+        onDismiss = { showCustomizeHomeScreenDialog = false },
+        onSaveConfig = { newConfig -> viewModel.updateHomeScreenConfig(newConfig) },
+        onResetToDefault = { viewModel.resetHomeScreenConfig() }
       )
     }
   }

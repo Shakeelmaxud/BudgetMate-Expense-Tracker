@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -92,6 +93,7 @@ fun ExportCsvDialog(
   var selectedType by remember { mutableStateOf("ALL") }
   var selectedAccountId by remember { mutableStateOf<Long?>(null) }
   var showPreview by remember { mutableStateOf(false) }
+  var savedLocation by remember { mutableStateOf<String?>(null) }
 
   // Filter transactions based on selected criteria
   val filteredTransactions by remember(transactions, selectedDateRange, selectedType, selectedAccountId) {
@@ -465,76 +467,167 @@ fun ExportCsvDialog(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Action Buttons: Save to File & Share CSV
-        Button(
-          onClick = {
-            if (filteredTransactions.isEmpty()) {
-              Toast.makeText(context, "No transactions match your export filter.", Toast.LENGTH_SHORT).show()
-              return@Button
+        // Success state banner if already saved
+        if (savedLocation != null) {
+          Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(
+              containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+            ),
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+              horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+              Text(
+                text = "✓ CSV Exported Successfully!",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.primary
+              )
+              Spacer(modifier = Modifier.height(4.dp))
+              Text(
+                text = "$savedLocation",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+              )
+              Spacer(modifier = Modifier.height(14.dp))
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+              ) {
+                Button(
+                  onClick = { CsvExportHelper.shareCsv(context, csvContent) },
+                  modifier = Modifier.weight(1f),
+                  shape = RoundedCornerShape(12.dp)
+                ) {
+                  Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                  Spacer(modifier = Modifier.width(6.dp))
+                  Text("Share / Open", fontSize = 13.sp)
+                }
+                OutlinedButton(
+                  onClick = onDismiss,
+                  modifier = Modifier.weight(1f),
+                  shape = RoundedCornerShape(12.dp)
+                ) {
+                  Text("Done", fontSize = 13.sp)
+                }
+              }
             }
-            createDocumentLauncher.launch(CsvExportHelper.getDefaultFileName())
-          },
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(50.dp)
-            .testTag("btn_save_csv_file"),
-          shape = RoundedCornerShape(14.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-        ) {
-          Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(20.dp))
-          Spacer(modifier = Modifier.width(8.dp))
-          Text(
-            text = "Save CSV File",
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp
-          )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-          // Share Button
-          OutlinedButton(
+          }
+        } else {
+          // Action Buttons: Save to File & Share CSV
+          Button(
             onClick = {
               if (filteredTransactions.isEmpty()) {
-                Toast.makeText(context, "No transactions to share.", Toast.LENGTH_SHORT).show()
-                return@OutlinedButton
+                Toast.makeText(context, "No transactions match your export filter.", Toast.LENGTH_SHORT).show()
+                return@Button
               }
-              CsvExportHelper.shareCsv(context, csvContent)
+              val (ok, location) = CsvExportHelper.saveCsvToDownloads(context, csvContent)
+              if (ok) {
+                savedLocation = location
+                Toast.makeText(context, "Saved to $location", Toast.LENGTH_LONG).show()
+              } else {
+                val shared = CsvExportHelper.shareCsv(context, csvContent)
+                if (!shared) {
+                  CsvExportHelper.copyToClipboard(context, csvContent)
+                  Toast.makeText(context, "CSV copied to clipboard!", Toast.LENGTH_SHORT).show()
+                }
+              }
             },
             modifier = Modifier
-              .weight(1f)
-              .height(46.dp)
-              .testTag("btn_share_csv"),
-            shape = RoundedCornerShape(12.dp)
+              .fillMaxWidth()
+              .height(50.dp)
+              .testTag("btn_save_csv_file"),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
           ) {
-            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("Share CSV", fontSize = 13.sp)
+            Icon(Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+              text = "Save CSV to Downloads",
+              fontWeight = FontWeight.Bold,
+              fontSize = 15.sp
+            )
           }
 
-          // Copy Button
-          OutlinedButton(
+          Spacer(modifier = Modifier.height(10.dp))
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+          ) {
+            // Share Button
+            OutlinedButton(
+              onClick = {
+                if (filteredTransactions.isEmpty()) {
+                  Toast.makeText(context, "No transactions to share.", Toast.LENGTH_SHORT).show()
+                  return@OutlinedButton
+                }
+                CsvExportHelper.shareCsv(context, csvContent)
+              },
+              modifier = Modifier
+                .weight(1f)
+                .height(46.dp)
+                .testTag("btn_share_csv"),
+              shape = RoundedCornerShape(12.dp)
+            ) {
+              Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(modifier = Modifier.width(6.dp))
+              Text("Share CSV", fontSize = 13.sp)
+            }
+
+            // Copy Button
+            OutlinedButton(
+              onClick = {
+                if (filteredTransactions.isEmpty()) {
+                  Toast.makeText(context, "No transactions to copy.", Toast.LENGTH_SHORT).show()
+                  return@OutlinedButton
+                }
+                CsvExportHelper.copyToClipboard(context, csvContent)
+                Toast.makeText(context, "CSV copied to clipboard!", Toast.LENGTH_SHORT).show()
+              },
+              modifier = Modifier
+                .weight(1f)
+                .height(46.dp)
+                .testTag("btn_copy_csv"),
+              shape = RoundedCornerShape(12.dp)
+            ) {
+              Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+              Spacer(modifier = Modifier.width(6.dp))
+              Text("Copy", fontSize = 13.sp)
+            }
+          }
+
+          Spacer(modifier = Modifier.height(6.dp))
+
+          // Optional custom folder picker (SAF)
+          TextButton(
             onClick = {
               if (filteredTransactions.isEmpty()) {
-                Toast.makeText(context, "No transactions to copy.", Toast.LENGTH_SHORT).show()
-                return@OutlinedButton
+                Toast.makeText(context, "No transactions match your export filter.", Toast.LENGTH_SHORT).show()
+                return@TextButton
               }
-              CsvExportHelper.copyToClipboard(context, csvContent)
-              Toast.makeText(context, "CSV copied to clipboard!", Toast.LENGTH_SHORT).show()
+              try {
+                createDocumentLauncher.launch(CsvExportHelper.getDefaultFileName())
+              } catch (e: Exception) {
+                val (ok, location) = CsvExportHelper.saveCsvToDownloads(context, csvContent)
+                if (ok) {
+                  savedLocation = location
+                  Toast.makeText(context, "Saved to $location", Toast.LENGTH_LONG).show()
+                }
+              }
             },
-            modifier = Modifier
-              .weight(1f)
-              .height(46.dp)
-              .testTag("btn_copy_csv"),
-            shape = RoundedCornerShape(12.dp)
+            modifier = Modifier.fillMaxWidth()
           ) {
-            Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("Copy", fontSize = 13.sp)
+            Text(
+              text = "Choose custom folder with file picker...",
+              fontSize = 12.sp,
+              color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
           }
         }
       }

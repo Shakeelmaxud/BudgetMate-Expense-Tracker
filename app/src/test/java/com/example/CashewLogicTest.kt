@@ -133,4 +133,40 @@ class CashewLogicTest {
     assertEquals(1, lines.size)
     assertEquals("ID,Date,Time,Title,Type,Category,Amount,Currency,Account,To Account,Note", lines[0])
   }
+
+  @Test
+  fun testHomeScreenConfigDefaultsAndToggle() {
+    val defaultConfig = com.example.ui.viewmodel.HomeScreenConfig()
+    assertTrue(defaultConfig.showNetWorth)
+    assertTrue(defaultConfig.showAccounts)
+    assertTrue(defaultConfig.showSpendingGraph)
+    assertTrue(defaultConfig.showRecentActivity)
+
+    // User can customize by removing the graph:
+    val customizedConfig = defaultConfig.copy(showSpendingGraph = false)
+    org.junit.Assert.assertFalse(customizedConfig.showSpendingGraph)
+    assertTrue(customizedConfig.showNetWorth)
+    assertTrue(customizedConfig.showAccounts)
+  }
+
+  @Test
+  fun testAccountTransactionFiltering() {
+    val tx1 = TransactionEntity(id = 1, title = "Salary", amount = 1000.0, type = "INCOME", categoryId = 1, accountId = 10)
+    val tx2 = TransactionEntity(id = 2, title = "Lunch", amount = 15.0, type = "EXPENSE", categoryId = 2, accountId = 20)
+    val tx3 = TransactionEntity(id = 3, title = "ATM Withdrawal", amount = 100.0, type = "TRANSFER", categoryId = 1, accountId = 10, toAccountId = 20)
+
+    val allTx = listOf(tx1, tx2, tx3)
+
+    // Account 10 transactions (source or destination)
+    val acc10Tx = allTx.filter { it.accountId == 10L || it.toAccountId == 10L }
+    assertEquals(2, acc10Tx.size)
+    assertTrue(acc10Tx.any { it.title == "Salary" })
+    assertTrue(acc10Tx.any { it.title == "ATM Withdrawal" })
+
+    // Account 20 transactions
+    val acc20Tx = allTx.filter { it.accountId == 20L || it.toAccountId == 20L }
+    assertEquals(2, acc20Tx.size)
+    assertTrue(acc20Tx.any { it.title == "Lunch" })
+    assertTrue(acc20Tx.any { it.title == "ATM Withdrawal" })
+  }
 }

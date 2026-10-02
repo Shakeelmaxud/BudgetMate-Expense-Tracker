@@ -18,8 +18,15 @@ import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DashboardCustomize
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,10 +60,15 @@ fun CashewTopBar(
   themeMode: ThemeMode,
   onToggleTheme: () -> Unit,
   onManageCategories: () -> Unit = {},
+  onCustomizeHomeScreen: () -> Unit = {},
+  onExportCsv: () -> Unit = {},
+  onOpenSettings: () -> Unit = {},
+  onResetHomeLayout: () -> Unit = {},
   searchQuery: String,
   onSearchQueryChange: (String) -> Unit
 ) {
   var isSearchExpanded by remember { mutableStateOf(false) }
+  var showOptionsMenu by remember { mutableStateOf(false) }
 
   val screenTitle = when (currentTab) {
     AppTab.HOME -> "BudgetMate"
@@ -69,7 +81,7 @@ fun CashewTopBar(
     AppTab.SUBSCRIPTIONS -> "Subscriptions"
     AppTab.SCHEDULED -> "Scheduled"
     AppTab.LOANS -> "Loans"
-    AppTab.MORE -> "More"
+    AppTab.MORE -> "More Options"
   }
 
   Surface(
@@ -126,31 +138,15 @@ fun CashewTopBar(
     } else {
       TopAppBar(
         title = {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-              modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primaryContainer),
-              contentAlignment = Alignment.Center
-            ) {
-              Icon(
-                imageVector = Icons.Default.Eco,
-                contentDescription = "Cashew Logo",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp)
-              )
-            }
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-              text = screenTitle,
-              fontWeight = FontWeight.Bold,
-              fontSize = 20.sp,
-              color = MaterialTheme.colorScheme.onSurface
-            )
-          }
+          Text(
+            text = screenTitle,
+            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            color = MaterialTheme.colorScheme.onSurface
+          )
         },
         actions = {
+          // Search button
           if (currentTab == AppTab.HOME || currentTab == AppTab.TRANSACTIONS) {
             IconButton(
               onClick = { isSearchExpanded = true },
@@ -164,33 +160,103 @@ fun CashewTopBar(
             }
           }
 
-          // Manage Expense & Income Types
-          IconButton(
-            onClick = onManageCategories,
-            modifier = Modifier.testTag("manage_categories_button")
-          ) {
-            Icon(
-              imageVector = Icons.Default.Category,
-              contentDescription = "Manage Types & Categories",
-              tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-          }
+          // 3-Dot Overflow Menu on the right corner (only on Home screen as requested)
+          if (currentTab == AppTab.HOME) {
+            Box {
+              IconButton(
+                onClick = { showOptionsMenu = true },
+                modifier = Modifier.testTag("home_three_dots_menu_button")
+              ) {
+                Icon(
+                  imageVector = Icons.Default.MoreVert,
+                  contentDescription = "More Options",
+                  tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+              }
 
-          // Dark / Light / System Mode Toggle
-          IconButton(
-            onClick = onToggleTheme,
-            modifier = Modifier.testTag("theme_toggle_button")
-          ) {
-            val (icon, desc) = when (themeMode) {
-              ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto to "System theme mode (click to toggle)"
-              ThemeMode.DARK -> Icons.Default.Brightness4 to "Dark theme mode (click to toggle)"
-              ThemeMode.LIGHT -> Icons.Default.Brightness7 to "Light theme mode (click to toggle)"
+              DropdownMenu(
+                expanded = showOptionsMenu,
+                onDismissRequest = { showOptionsMenu = false },
+                modifier = Modifier.testTag("topbar_dropdown_menu")
+              ) {
+                DropdownMenuItem(
+                  text = { Text("Customize Home Screen") },
+                  leadingIcon = {
+                    Icon(
+                      imageVector = Icons.Default.DashboardCustomize,
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.primary
+                    )
+                  },
+                  onClick = {
+                    showOptionsMenu = false
+                    onCustomizeHomeScreen()
+                  },
+                  modifier = Modifier.testTag("menu_item_customize_home")
+                )
+
+                DropdownMenuItem(
+                  text = { Text("Export to CSV") },
+                  leadingIcon = {
+                    Icon(
+                      imageVector = Icons.Default.FileDownload,
+                      contentDescription = null,
+                      tint = MaterialTheme.colorScheme.primary
+                    )
+                  },
+                  onClick = {
+                    showOptionsMenu = false
+                    onExportCsv()
+                  },
+                  modifier = Modifier.testTag("menu_item_export_csv")
+                )
+
+                DropdownMenuItem(
+                  text = { Text("Manage Categories") },
+                  leadingIcon = {
+                    Icon(
+                      imageVector = Icons.Default.Category,
+                      contentDescription = null
+                    )
+                  },
+                  onClick = {
+                    showOptionsMenu = false
+                    onManageCategories()
+                  },
+                  modifier = Modifier.testTag("menu_item_manage_categories")
+                )
+
+                DropdownMenuItem(
+                  text = { Text("Settings") },
+                  leadingIcon = {
+                    Icon(
+                      imageVector = Icons.Default.Settings,
+                      contentDescription = null
+                    )
+                  },
+                  onClick = {
+                    showOptionsMenu = false
+                    onOpenSettings()
+                  },
+                  modifier = Modifier.testTag("menu_item_settings")
+                )
+
+                DropdownMenuItem(
+                  text = { Text("Reset Home Layout") },
+                  leadingIcon = {
+                    Icon(
+                      imageVector = Icons.Default.Refresh,
+                      contentDescription = null
+                    )
+                  },
+                  onClick = {
+                    showOptionsMenu = false
+                    onResetHomeLayout()
+                  },
+                  modifier = Modifier.testTag("menu_item_reset_home_layout")
+                )
+              }
             }
-            Icon(
-              imageVector = icon,
-              contentDescription = desc,
-              tint = MaterialTheme.colorScheme.primary
-            )
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(

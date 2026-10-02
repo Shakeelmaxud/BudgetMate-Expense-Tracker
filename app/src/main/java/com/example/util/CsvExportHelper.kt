@@ -2,9 +2,13 @@ package com.example.util
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.example.data.model.AccountEntity
 import com.example.data.model.CategoryEntity
@@ -84,6 +88,57 @@ object CsvExportHelper {
   }
 
   /**
+   * Directly saves the CSV file to the public Downloads folder without needing dangerous permissions.
+   * Works on Android 10+ (Q+) via MediaStore.Downloads and on older devices via Environment.
+   * Returns a Pair of success boolean and user-readable file location.
+   */
+  fun saveCsvToDownloads(context: Context, csvContent: String, fileName: String = getDefaultFileName()): Pair<Boolean, String> {
+    return try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val contentValues = ContentValues().apply {
+          put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+          put(MediaStore.MediaColumns.MIME_TYPE, "text/csv")
+          put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+        if (uri != null) {
+          resolver.openOutputStream(uri)?.use { stream ->
+            stream.write(csvContent.toByteArray(Charsets.UTF_8))
+            stream.flush()
+          }
+          Pair(true, "Downloads/$fileName")
+        } else {
+          saveToAppExternalFiles(context, csvContent, fileName)
+        }
+      } else {
+        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        if (!downloadsDir.exists()) downloadsDir.mkdirs()
+        val file = File(downloadsDir, fileName)
+        file.writeText(csvContent, Charsets.UTF_8)
+        Pair(true, "Downloads/$fileName")
+      }
+    } catch (e: Exception) {
+      e.printStackTrace()
+      saveToAppExternalFiles(context, csvContent, fileName)
+    }
+  }
+
+  private fun saveToAppExternalFiles(context: Context, csvContent: String, fileName: String): Pair<Boolean, String> {
+    return try {
+      val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        ?: context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
+        ?: context.filesDir
+      val file = File(dir, fileName)
+      file.writeText(csvContent, Charsets.UTF_8)
+      Pair(true, "Documents/$fileName")
+    } catch (e: Exception) {
+      e.printStackTrace()
+      Pair(false, e.localizedMessage ?: "Failed to save file")
+    }
+  }
+
+  /**
    * Writes the CSV content to a user-chosen Document Uri (from ActivityResultContracts.CreateDocument).
    */
   fun writeCsvToUri(context: Context, uri: Uri, csvContent: String): Boolean {
@@ -120,9 +175,12 @@ object CsvExportHelper {
         putExtra(Intent.EXTRA_SUBJECT, "BudgetMate Transaction Export")
         putExtra(Intent.EXTRA_TEXT, "Here is the transaction history export from BudgetMate ($fileName).")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
 
-      val chooser = Intent.createChooser(intent, "Export Transactions CSV")
+      val chooser = Intent.createChooser(intent, "Export Transactions CSV").apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
       context.startActivity(chooser)
       true
     } catch (e: Exception) {

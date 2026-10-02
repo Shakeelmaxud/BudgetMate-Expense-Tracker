@@ -53,7 +53,17 @@ sealed class SubScreen {
   object ActivityLog : SubScreen()
   object Settings : SubScreen()
   object About : SubScreen()
+  data class AccountDetail(val accountId: Long) : SubScreen()
 }
+
+data class HomeScreenConfig(
+  val showNetWorth: Boolean = true,
+  val showAccounts: Boolean = true,
+  val showSpendingGraph: Boolean = true,
+  val showIncomeExpenseStats: Boolean = true,
+  val showBudgets: Boolean = true,
+  val showRecentActivity: Boolean = true
+)
 
 enum class WeekStartDay(val displayName: String, val calendarDay: Int) {
   MONDAY("Monday", java.util.Calendar.MONDAY),
@@ -143,6 +153,39 @@ class CashewViewModel(application: Application) : AndroidViewModel(application) 
     )
   )
   val googleUser: StateFlow<GoogleUserState> = _googleUser.asStateFlow()
+
+  // Home Screen Layout Configuration (Customizable sections: Net worth, Accounts, Graph, Stats, Budgets, Recent)
+  private val _homeScreenConfig = MutableStateFlow(
+    HomeScreenConfig(
+      showNetWorth = sharedPrefs.getBoolean("home_show_net_worth", true),
+      showAccounts = sharedPrefs.getBoolean("home_show_accounts", true),
+      showSpendingGraph = sharedPrefs.getBoolean("home_show_graph", true),
+      showIncomeExpenseStats = sharedPrefs.getBoolean("home_show_stats", true),
+      showBudgets = sharedPrefs.getBoolean("home_show_budgets", true),
+      showRecentActivity = sharedPrefs.getBoolean("home_show_recent", true)
+    )
+  )
+  val homeScreenConfig: StateFlow<HomeScreenConfig> = _homeScreenConfig.asStateFlow()
+
+  fun updateHomeScreenConfig(config: HomeScreenConfig) {
+    _homeScreenConfig.value = config
+    sharedPrefs.edit()
+      .putBoolean("home_show_net_worth", config.showNetWorth)
+      .putBoolean("home_show_accounts", config.showAccounts)
+      .putBoolean("home_show_graph", config.showSpendingGraph)
+      .putBoolean("home_show_stats", config.showIncomeExpenseStats)
+      .putBoolean("home_show_budgets", config.showBudgets)
+      .putBoolean("home_show_recent", config.showRecentActivity)
+      .apply()
+  }
+
+  fun resetHomeScreenConfig() {
+    updateHomeScreenConfig(HomeScreenConfig())
+  }
+
+  fun navigateToAccountDetail(accountId: Long) {
+    _currentSubScreen.value = SubScreen.AccountDetail(accountId)
+  }
 
   // Currency preference (e.g. Rs, PKR, $, €)
   private val _currencySymbol = MutableStateFlow(
